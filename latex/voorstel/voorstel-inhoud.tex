@@ -15,20 +15,30 @@ Om het probleem beter te schetsen moeten de volgende vragen worden beantwoord:
 \end{itemize}
 
 \subsection{Stand van zaken in Mainframe-DevOps}
-%DORA, DevOps adoptie in z/OS, schaarste aan testomgevingen
-%Build-impact analysis & suites tov eigen oplossing
+In klassieke mainframe-omgevingen zijn COBOL-applicaties afhankelijk aan vele andere programma's, copybooks, databasetabellen en batchjobs \autocite{dharmapurikar2013rts}. Testers hebben meestel onvoldoende inzicht op deze afhankelijkheden, wanneer er regressietesten worden uitgevoerd, worden alle testen opnieuw uitgevoerd om te vermijden dat de onderlinge componenten fout beginnen werken \autocite{dharmapurikar2013rts}. Uit onderzoekt blijkt dat deze aanpak op lange termijn onhoudbaar wordt naarmate het aantal testen vergroot \autocite{dharmapurikar2013rts}. Volgens \textcite{dharmapurikar2013rts} kan onderhoud tot twee derde van de levenscycluskosten in beslag nemen, waarbij regressietesten bijna de helft van de onderhoudskosten uitmaakt.
 
-\subsection{Regressietesten, teststrategieën en COBOL-afhankelijkheden}
-% Definitie regressietest & vergelijk types
-% retest-all
-% regression test selection (this be the one)
-% test case prioritization & minimalization
-% koppelen met COBOL batch apps
+Binnen z/OS-batchapplicaties vormt JCL de externe interface met onder andere COBOL-programma's in de vorm van job steps \autocite{dharmapurikar2013rts,ibmZosJclGuide}. Het testen van zo'n batch gebeurt vaak met onder andere manuele voorbereiding in de  Interactive System Productivity Facility (ISPF) \autocite{ibmZosSuperc,ibmZosSupercBatch}. Veel enterprise-alternatieven proberen deze manuele inspanning te automatiseren, maar leggen elk de nadruk op een ander deel van de keten manuele inspanning. IBM Dependency Build (DBB) biedt bijvoorbeeld een impact build lifecycle op basis van git-hashes en \textfff{ImpactAnalysis}-taken om exclusief betrokken programma's opnieuw te compileren, niet op regression test selection (RTS) \autocite{ibm2025dbb,ibm2025dbbLifecycle}.
 
-\subsection{Mogelijke knelpunten}
-% Wat maakt COBOL specifiek moeilijk? 
-% I mean this is so self explanatory bruh
+Suites zoals IBM Test Accelerator for Z en BMC AMI DevX Total Test automatiseren op hun beurt testuitvoering, maar ontbreken onafhankelijke benchmarks over de tijdsbesparing en onderhoudskosten van die producten \autocite{ibmTestAccelerator}.
 
+\subsection{COBOL-afhankelijkheden}
+Een COBOL-batchapplicatie vormt een netwerk van broncode, herbruikbare declaraties, dataopslag en uitvoeringsscripts \autocite{dharmapurikar2013rts}. Volgens \textcite{lehnert2011taxonomy,dharmapurikar2013rts} zijn er vier categorieën die mogelijkheid tot impactanalyse bepalen.
+
+\subsubsection{Copybooks en geneste \textfff{COPY}-structuren}
+Copybooks bevatten herbruikbare datastructuren, bestandsbeschrijvingen of procedurecode die tijdens het compileren inline in een COBOL-compilatie-eenheid worden opgenomen via een \textfff{COPY}-statement \autocite{dharmapurikar2013rts,ibmCobolCopy}. Zolang er geen recursie is, zijn geneste \textfff{COPY}-statements mogelijk \autocite{ibmCobolCopy}. Tevens is de \textfff{REPLACING}-statement, die het mogelijk maakt om identifiers, prefixes of \textfff{PICTURE}-statements te herschrijven, relevant \autocite{ibmCobolCopy,ibmCobolCopyReplacing}. Belangrijk voor impactanalyse is dat de \textfff{REPLACING}-causule van het buitenste \textfff{COPY}-statement doorwerkt op alle geneste copybooks binnen dezelfde compilatie-eenheid \autocite{ibmCobolCopyReplacing}. 
+
+\subsubsection{CALL-statements}
+Afhankelijkheden tussen COBOL-programma's ontstaan wanneer een programma een ander (sub)programma aanroept met behulp van een \textfff{CALL}-statement \autocite{dharmapurikar2013rts}. Hierbij zijn dynamische \textfff{CALL}-statements relevant \autocite{ibmCobolDynam,ibmCobolCallInterface}. Deze laten toe een subprogramma waarvan de naam bepaald wordt tijdens runtime aan te roepen \autocite{ibmCobolDynam}. Bovendien kan een subprogramma meerdere ingangspunten bevatten, wat in combinatie met \textfff{CANCEL} invloed heeft op de runtime toestand.
+
+\subsubsection{JCL, cataloged procedures en datasets}
+Batchjobs worden georkestreerd met Job Control Language (JCL), dat COBOL-programma's rechtstreeks of met cataloged procedures aanroept en koppelt aan invoer- en uitvoerdatasets met \textfff{DD}-statements \autocite{dharmapurikar2013rts,ibmZosJclGuide}. Naast sequëntiele en gepartitioneerde datasets is één soort dataset op z/OS dat een belangrijke rol speelt in afhankelijkheidsketens. Generation Data Groups (DGD): Chronologisch of functioneel verwante datasetgeneraties waarbij een job een nieuwe generatie aanmaakt en doorverwijst naar een eerdere generatie \autocite{ibmZosDfsms}.
+
+\subsection{Knelpunten bij het kiezen van regressietests}
+\subsubsection{Afweging tussen veiligheid, kosten en precisie}
+\textcite{rothermel1996analyzing} definiëren een RTS-techniek als veilig wanneer deze 100\% inclusief is. Dat wil zeggen dat die door een codewijziging ander gedrag kunnen vertonen, ook effectief worden geselecteerd. Een techniek is precies waneer deze geen overbodige tests selecteert \autocite{rothermel1996analyzing}. In de praktijk vormt dit een spanning. Volgens \textcite{engstrom2010systematic,yoo2012survey,rothermel1996analyzing} is er geen enkele RTS-strategie superieur; het rendement hangt af van onder andere applicatiestructuur. 
+
+\subsubsection{Granulariteit en fan-out}
+Nog een praktisch knelpunt in mainframe-omgevingen is de hoge koppelingsgraad (fan-out) van gedeelde copybooks en utility-programma's \autocite{dharmapurikar2013rts}. In de casestudie van \textcite{dharmapurikar2013rts} vertoonded wijzigingen aan copybooks een vergelijkbare, gemiddelde impact als wijzigingen aan bronprogramma's. Fijnmaziger analyseren verhoogt de precisie, de precisiewinst vraagt echter om complexere parsers en onderhoud van fijnmazige afhankelijkheidsgrafen \autocite{dharmapurikar2013rts,lehnert2011taxonomy}.  
 
 \section{Methodologie}
 \label{sec:methodologie}
