@@ -7,6 +7,28 @@ Regressietesten kunnen ook uitgevoerd worden op COBOL-batchapplicaties. Deze app
 De crux van dit onderzoek: hoe kan een impactgestuurde Azure DevOps-pipeline voor een COBOL-batchapplicatie op z/OS automatisch relevante regressietesten selecteren \& uitvoeren en hoezeer vermindert dit manuele inspanning? Dit onderzoek probeert een Azure DevOps-pipeline te ontwikkelen die automatisch relevante regressietesten zowel selecteert als uitvoert met behulp van een Python-script, om dan met een vergelijkende analyse te bepalen tot welke mate dit de manuele inspanning vermindert, dit in de vorm van een proof-of-concept. Het onderzoek is gericht op COBOL-developers in mainframe DevOps-teams, evenals DevOps-engineers. 
 \section{Literatuurstudie}
 \label{sec:literatuurstudie}
+Om het probleem beter te schetsen moeten de volgende vragen worden beantwoord:
+\begin{itemize}
+\item Hoe verlopen huidige regressietesten en bij welke stappen is hier manuele inbreng?
+\item Welke afhankelijkheden zijn er tussen COBOL-programma's, COPYBOOKS en andere applicatiecomponenten?
+\item Welke knelpunten zijn er voor het bepalen van de juiste regressietests bij een wijziging aan een COBOL-programma of COPYBOOK?
+\end{itemize}
+
+\subsection{Stand van zaken in Mainframe-DevOps}
+%DORA, DevOps adoptie in z/OS, schaarste aan testomgevingen
+%Build-impact analysis & suites tov eigen oplossing
+
+\subsection{Regressietesten, teststrategieën en COBOL-afhankelijkheden}
+% Definitie regressietest & vergelijk types
+% retest-all
+% regression test selection (this be the one)
+% test case prioritization & minimalization
+% koppelen met COBOL batch apps
+
+\subsection{Mogelijke knelpunten}
+% Wat maakt COBOL specifiek moeilijk? 
+% I mean this is so self explanatory bruh
+
 
 \section{Methodologie}
 \label{sec:methodologie}
