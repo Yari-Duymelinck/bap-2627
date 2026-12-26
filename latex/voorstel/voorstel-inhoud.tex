@@ -31,7 +31,7 @@ Copybooks bevatten herbruikbare datastructuren, bestandsbeschrijvingen of proced
 Afhankelijkheden tussen COBOL-programma's ontstaan wanneer een programma een ander (sub)programma aanroept met behulp van een \texttt{CALL}-statement \autocite{dharmapurikar2013rts}. Hierbij zijn dynamische \texttt{CALL}-statements relevant \autocite{ibmCobolDynam,ibmCobolCallInterface}. Deze laten toe een subprogramma waarvan de naam bepaald wordt tijdens runtime aan te roepen \autocite{ibmCobolDynam}. Bovendien kan een subprogramma meerdere ingangspunten bevatten, wat in combinatie met \texttt{CANCEL} invloed heeft op de runtime toestand.
 
 \subsubsection{DB2-artefacten}
-Batchprogramma's kunnen ook DB2 benaderen, waarbij hostvariabelen en tabeldeclaraties gegenereerd worden met de DB2 Declarations Generator (\texttt{DCLGEN}). Deze DCLGEN-members gedragen zich als COBOL-copybooks voor de databaselaag. Tevens veroorzaken queries een lange keten afhankelijkheden op tabelniveau \autocite{ibmDb2Cobol}.
+Batchprogramma's kunnen ook DB2 benaderen, waarbij hostvariabelen en tabeldeclaraties gegenereerd worden met de DB2 Declarations Generator (\texttt{DCLGEN}). Deze DCLGEN-members gedragen zich als COBOL-copybooks voor de databaselaag. Tevens kunnen queries afhankelijkheden veroorzaken op tabelniveau \autocite{ibmDb2Cobol}.
 
 \subsubsection{JCL, cataloged procedures en datasets}
 Batchjobs worden georkestreerd met Job Control Language (JCL), dat COBOL-programma's rechtstreeks of met cataloged procedures aanroept en koppelt aan invoer- en uitvoerdatasets met \texttt{DD}-statements \autocite{dharmapurikar2013rts,ibmZosJclGuide}. Naast sequëntiele en gepartitioneerde datasets is één soort dataset op z/OS dat een belangrijke rol speelt in afhankelijkheidsketens. Generation Data Groups (DGD): Chronologisch of functioneel verwante datasetgeneraties waarbij een job een nieuwe generatie aanmaakt en doorverwijst naar een eerdere generatie \autocite{ibmZosDfsms}.
@@ -44,9 +44,17 @@ Batchjobs worden georkestreerd met Job Control Language (JCL), dat COBOL-program
 Nog een praktisch knelpunt in mainframe-omgevingen is de hoge koppelingsgraad (fan-out) van gedeelde copybooks en utility-programma's \autocite{dharmapurikar2013rts}. In de casestudie van \textcite{dharmapurikar2013rts} vertoonded wijzigingen aan copybooks een vergelijkbare, gemiddelde impact als wijzigingen aan bronprogramma's. Fijnmaziger analyseren verhoogt de precisie, de precisiewinst vraagt echter om complexere parsers en onderhoud van fijnmazige afhankelijkheidsgrafen \autocite{dharmapurikar2013rts,lehnert2011taxonomy}.
 
 \subsection{Conclusie literatuurstudie}
+Hieruit worden vier belangrijke aspecten geconcludeerd:
+\begin{itemize}
+\item In de praktijk wordt er vaak een 'retest-all'-benadering toegepast.
+\item Geen enkele RTS-strategie is superieur.
+\item Afhankelijkheden binnen COBOL-batchapplicaties omvat meer dan alleen de effectieve COBOL-programma's.
+\item DB2 queries vormen afhankelijkheden op tabelniveau.
+\end{itemize}
 
 \section{Methodologie}
 \label{sec:methodologie}
+
 
 \section{Verwacht resultaat, conclusie}
 \label{sec:verwachte_resultaten}
