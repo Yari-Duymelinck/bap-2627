@@ -14,6 +14,9 @@ Om het probleem beter te schetsen moeten de volgende vragen worden beantwoord:
 \item Welke knelpunten zijn er voor het bepalen van de juiste regressietests bij een wijziging aan een COBOL-programma of COPYBOOK?
 \end{itemize}
 
+\subsection{Definities}
+% Definities sectie of verwerken in tekst zelf.
+
 \subsection{Stand van zaken in Mainframe-DevOps}
 In klassieke mainframe-omgevingen zijn COBOL-applicaties afhankelijk aan vele andere programma's, copybooks, databasetabellen en batchjobs \autocite{dharmapurikar2013rts}. Testers hebben meestel onvoldoende inzicht op deze afhankelijkheden, wanneer er regressietesten worden uitgevoerd, worden alle testen opnieuw uitgevoerd om te vermijden dat de onderlinge componenten fout beginnen werken \autocite{dharmapurikar2013rts}. Uit onderzoekt blijkt dat deze aanpak op lange termijn onhoudbaar wordt naarmate het aantal testen vergroot \autocite{dharmapurikar2013rts}. Volgens \textcite{dharmapurikar2013rts} kan onderhoud tot twee derde van de levenscycluskosten in beslag nemen, waarbij regressietesten bijna de helft van de onderhoudskosten uitmaakt.
 
@@ -63,16 +66,36 @@ Het doel van de proof-of-concept is het ontwikkelen van een pijplijn dat o.a. ee
 \end{itemize}
 
 \subsection{Lokale benadering}
+Hoewel platformen zoals IBM Z Xplore toegang bieden tot een mainframeomgeving, is er geen garantie dat nodige permissies ter beschikking blijven. Tevens is toegang verwerven tot een mainframeomgeving uitzonderlijk moeilijk. Om afhankelijkheid van externe infrastructuur en toegangsrechten te vermijden, wordt voor de proof-of-concept geopteert tot een lokale oplossing. Om deze oplossing te kunnen bereiken worden de volgende technologieën gebruikt om de nodige componenten van een mainframeomgeving te benaderen:
+
+\begin{itemize}
+\item \textbf{fromjcl}: Python-parser voor de JCL-taal.
+\item \textbf{GnuCOBOL}: Moderne, gratis en open-source COBOL-interpreter.
+\item \textbf{Gitea}: CI/CD benadering om de gehele oplossing lokaal te behouden.   
+\end{itemize}
 
 \subsection{Identificeren van afhankelijkheden}
 
+
 \subsection{Regression Test Selection}
+
 
 \subsection{Automatiseren}
 
 \subsection{Vergelijkend analyseren}
 
 \subsection{Technisch stappenplan}
+\begin{enumerate}
+\item Dataset samenstellen
+\item Python script ontwikkelen
+  \begin{enumerate}
+  \item Afhankelijkheden identificeren
+  \item Regression Test Selection
+  \item Gekozen regressietesten uitvoeren
+  \item Rapport genereren.
+  \end{enumerate}
+\item Pipeline samenstellen
+\end{enumerate}
 
 \section{Verwacht resultaat, conclusie}
 \label{sec:verwachte_resultaten}
