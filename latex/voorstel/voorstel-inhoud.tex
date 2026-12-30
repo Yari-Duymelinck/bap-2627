@@ -112,7 +112,7 @@ Het doel van de proof-of-concept is het ontwikkelen van een pijplijn die o.a. ee
 	
 	\item Aantal geselecteerde testen: $|S|$.
 	
-	\item Retest-all uitvoeringstijd: $T{\text{actueel}}$
+	\item Retest-all uitvoeringstijd: $T_{\text{actueel}}$
 	
 	\item Uitvoeringstijd van de RTS-pijplijn: $T_{\text{RTS}}$.
 	
@@ -218,51 +218,64 @@ Om te bepalen tot hoeverre deze automatisatie manuele inspanning vermindert, geb
 
 Met deze data wordt deze tabel gevormd:
 
-\begin{table*}[htbp]
-	
+\begin{table}[!htbp]
 	\centering
-	
 	\caption{Overzicht van de vergelijkende analyse tussen de \textit{retest-all}-baseline en de RTS-pijplijn voor de 30 commits.}
-	
 	\label{tab:vergelijkende-analyse}
 	
-	\footnotesize
-	
+	\scriptsize
 	\renewcommand{\arraystretch}{1.08}
+	\setlength{\tabcolsep}{2pt}
 	
-	\setlength{\tabcolsep}{4pt}
-	
-	\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}X c c c c c c c c c @{}}
-		
-		\toprule
-		
-		\textbf{\#} & \textbf{Commit / wijziging} & \textbf{$|I|$} & \textbf{$|S|$} & \textbf{$|R_{actueel}|$} & \textbf{$|R_{RTS}|$} & \textbf{$T_{actueel}$ (s)} & \textbf{$T_{RTS}$ (s)} & \textbf{$A$} & \textbf{$\alpha$} & \textbf{$\eta$ (\%)} \\
-		
-		\midrule
-		
-		1  & Copybook-wijziging & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
-		
-		2  & \texttt{CALL}-target aangepast & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
-		
-		\vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots \\
-		
-		30 & JCL / \texttt{DD}-koppeling & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
-		
-		\midrule
-		
-		\textbf{Gem.} & \textbf{Gemiddelde (30 commits)} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} \\
-		
-		\bottomrule
-		
-	\end{tabularx}
+	\resizebox{\columnwidth}{!}{%
+		\begin{tabular}{@{} c l c c c c c c c c c @{}}
+			\toprule
+			\textbf{\#} &
+			\textbf{Commit / wijziging} &
+			\textbf{$|I|$} &
+			\textbf{$|S|$} &
+			\textbf{$|R_{actueel}|$} &
+			\textbf{$|R_{RTS}|$} &
+			\textbf{$T_{actueel}$} &
+			\textbf{$T_{RTS}$} &
+			\textbf{$A$} &
+			\textbf{$\alpha$} &
+			\textbf{$\eta$} \\
+			\midrule
+			
+			1  & Copybook-wijziging & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+			
+			2  & \texttt{CALL}-target aangepast & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+			
+			| & | & | & | & | & | & | & | & | & | & | \\
+			
+			30 & JCL / \texttt{DD}-koppeling & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+			
+			\midrule
+			
+			\textbf{Gem.} &
+			\textbf{Gemiddelde (30 commits)} &
+			\textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} &
+			\textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} \\
+			
+			\bottomrule
+		\end{tabular}%
+	}
 	
 	\vspace{0.3em}
 	
-	\raggedright
-	
-	{\scriptsize \textit{Legende:} $|I|$ = grootte impactset; $|S|$ = aantal geselecteerde testen; $|R_{actueel}|$ en $|R_{RTS}|$ = aantal falende/gewijzigde testen bij resp.\ \textit{retest-all} en RTS; $T_{actueel}$ en $T_{RTS}$ = duurtijd in seconden; $A = \frac{|R_{RTS} \cap R_{actueel}|}{|R_{actueel}|}$; $\alpha = \frac{|S \setminus R_{RTS}|}{|S|}$; $\eta = \left(1 - \frac{T_{RTS}}{T_{actueel}}\right) \times 100\%$.}
-	
-\end{table*}
+	\parbox{\columnwidth}{%
+		\scriptsize
+		\textit{Legende:}
+		$|I|$ = grootte impactset;
+		$|S|$ = aantal geselecteerde testen;
+		$|R_{actueel}|$ en $|R_{RTS}|$ = aantal falende/gewijzigde testen bij resp. \textit{retest-all} en RTS;
+		$T_{actueel}$ en $T_{RTS}$ = duurtijd in seconden;
+		$A = \frac{|R_{RTS} \cap R_{actueel}|}{|R_{actueel}|}$;
+		$\alpha = \frac{|S \setminus R_{RTS}|}{|S|}$;
+		$\eta = \left(1 - \frac{T_{RTS}}{T_{actueel}}\right) \times 100\%$.
+	}
+\end{table}
 
 \subsection{Technisch stappenplan}
 
