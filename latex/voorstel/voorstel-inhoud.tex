@@ -1,175 +1,289 @@
 \section{Inleiding}
+
 \label{sec:inleiding}
-Sinds de Europese DORA-verordening, die in 2025 van kracht werd, zijn financiële organisaties verplicht om hun weerbaarheid periodiek te testen \autocite{eu2022dora}. Regressietesten zijn een manier om deze weerbaarheid te testen. Tegenwoordig zit DevOps al sterk in de Mainframe-sector, uit recent onderzoek bleek dat 67\% van de organisaties DevOps aan het implementeren zijn \autocite{bmc2025survey}. Hierbij is Azure DevOps een voorbeeld. Ondanks de beschikbaarheid van geautomatiseerde testing, loopt de Mainframe-sector achter in volledige testautomatisering. Een relevant historisch voorbeeld is een 2019 enquête bij 400 senior IT-verantwoordelijken, waarbij 86\% het moeilijk vond om mainframecode om te zetten naar automatische testmethodes \autocite{taft2019manualmainframe}. Een recenter onderzoek toont tevens de urgentie, daarin stond vermeld dat 88\% van de deelnemers zich zorgen maakt over de beschikbaarheid van testomgevingen binnen Mainframes \autocite{popup2025survey}. Een mogelijke oplossing is het gebruik van Azure Pipelines, dat de nodige functionaliteiten om geautomatiseerd te testen aanbiedt \autocite{microsoftAzurePipelines}.
+
+Sinds de Europese DORA-verordening, die in 2025 van kracht werd, zijn financiële organisaties verplicht om hun weerbaarheid periodiek te testen \autocite{eu2022dora}. Regressietesten zijn een manier om deze weerbaarheid te testen. Tegenwoordig zit DevOps al sterk in de mainframe-sector. Uit recent onderzoek bleek dat 67\% van de organisaties DevOps aan het implementeren is \autocite{bmc2025survey}. Hierbij is Azure DevOps een voorbeeld. Ondanks de beschikbaarheid van geautomatiseerde testing loopt de mainframesector achterin volledige testautomatisering. Een relevant historisch voorbeeld is een 2019-enquête bij 400 senior IT-verantwoordelijken, waarbij 86\% het moeilijk vond om mainframecode om te zetten naar automatische testmethodes \autocite{taft2019manualmainframe}. Een recenter onderzoek toont tevens de urgentie. Daarin stond vermeld dat 88\% van de deelnemers zich zorgen maakt over de beschikbaarheid van testomgevingen binnen Mainframes \autocite{popup2025survey}. Een mogelijke oplossing is het gebruik van Azure Pipelines, dat de nodige functionaliteiten om geautomatiseerd te testen aanbiedt \autocite{microsoftAzurePipelines}.
 
 Regressietesten kunnen ook uitgevoerd worden op COBOL-batchapplicaties. Deze applicaties zijn echter uniek in de zin dat deze een complexe keten afhankelijkheden kunnen hebben (bv. copybooks, CALL-statements en datasets) \autocite{ibm2025zosdevops,dharmapurikar2013rts}, waarbij een kleine wijziging een zware regressietest met manuele inspanning vereist, dat is foutgevoelig en neemt tijd in beslag. De bestaande tooling hiervoor richt zich eerder ofwel op build-impact of op commerciële suites \autocite{ibm2025dbb}. Dit onderzoek streeft naar een generieke, lightweight \& deterministische oplossing die geïntegreerd kan worden in Azure Pipelines. 
 
 De crux van dit onderzoek: hoe kan een impactgestuurde Azure DevOps-pipeline voor een COBOL-batchapplicatie op z/OS automatisch relevante regressietesten selecteren \& uitvoeren en hoezeer vermindert dit manuele inspanning? Dit onderzoek probeert een Azure DevOps-pipeline te ontwikkelen die automatisch relevante regressietesten zowel selecteert als uitvoert met behulp van een Python-script, om dan met een vergelijkende analyse te bepalen tot welke mate dit de manuele inspanning vermindert, dit in de vorm van een proof-of-concept. Het onderzoek is gericht op COBOL-developers in mainframe DevOps-teams, evenals DevOps-engineers. 
+
 \section{Literatuurstudie}
+
 \label{sec:literatuurstudie}
-Om het probleem beter te schetsen moeten de volgende vragen worden beantwoord:
+
+Om het probleem beter te schetsen, moeten de volgende vragen worden beantwoord:
+
 \begin{itemize}
-\item Hoe verlopen huidige regressietesten en bij welke stappen is hier manuele inbreng?
-\item Welke afhankelijkheden zijn er tussen COBOL-programma's, COPYBOOKS en andere applicatiecomponenten?
-\item Welke knelpunten zijn er voor het bepalen van de juiste regressietests bij een wijziging aan een COBOL-programma of COPYBOOK?
+	
+	\item Hoe verlopen huidige regressietesten en bij welke stappen is hier manuele inbreng?
+	
+	\item Welke afhankelijkheden zijn er tussen COBOL-programma's, COPYBOOKS en andere applicatiecomponenten?
+	
+	\item Welke knelpunten zijn er voor het bepalen van de juiste regressietests bij een wijziging aan een COBOL-programma of COPYBOOK?
+	
 \end{itemize}
 
 \subsection{Stand van zaken in Mainframe-DevOps}
-In klassieke mainframe-omgevingen zijn COBOL-applicaties afhankelijk aan vele andere programma's, copybooks, databasetabellen en batchjobs \autocite{dharmapurikar2013rts}. Testers hebben meestel onvoldoende inzicht op deze afhankelijkheden, wanneer er regressietesten worden uitgevoerd, worden alle testen opnieuw uitgevoerd om te vermijden dat de onderlinge componenten fout beginnen werken \autocite{dharmapurikar2013rts}. Uit onderzoekt blijkt dat deze aanpak op lange termijn onhoudbaar wordt naarmate het aantal testen vergroot \autocite{dharmapurikar2013rts}. Volgens \textcite{dharmapurikar2013rts} kan onderhoud tot twee derde van de levenscycluskosten in beslag nemen, waarbij regressietesten bijna de helft van de onderhoudskosten uitmaakt. In de praktijk zoekt men dergelijke processen te automatiseren zodat deze sneller verlopen.  
 
-Binnen z/OS-batchapplicaties vormt JCL de externe interface met onder andere COBOL-programma's in de vorm van job steps \autocite{dharmapurikar2013rts,ibmZosJclGuide}. Het testen van zo'n batch gebeurt vaak met onder andere manuele voorbereiding in de  Interactive System Productivity Facility (ISPF) \autocite{ibmZosSuperc,ibmZosSupercBatch}. Veel enterprise-alternatieven proberen deze manuele inspanning te automatiseren, maar leggen elk de nadruk op een ander deel van de keten manuele inspanning. IBM Dependency Build (DBB) biedt bijvoorbeeld een impact build lifecycle op basis van git-hashes en \texttt{ImpactAnalysis}-taken om exclusief betrokken programma's opnieuw te compileren, niet op regression test selection (RTS) \autocite{ibm2025dbb,ibm2025dbbLifecycle}.
+In klassieke mainframe-omgevingen zijn COBOL-applicaties afhankelijk van vele andere programma's, copybooks, databasetabellen en batchjobs \autocite{dharmapurikar2013rts}. Testers hebben meestal onvoldoende inzicht in deze afhankelijkheden. Wanneer er regressietesten worden uitgevoerd, worden alle testen opnieuw uitgevoerd om te vermijden dat de onderlinge componenten fout beginnen te werken \autocite{dharmapurikar2013rts}. Uit onderzoek blijkt dat deze aanpak op lange termijn onhoudbaar wordt naarmate het aantal testen vergroot \autocite{dharmapurikar2013rts}. Volgens \textcite{dharmapurikar2013rts} kan onderhoud tot twee derde van de levenscycluskosten in beslag nemen, waarbij regressietesten bijna de helft van de onderhoudskosten uitmaken. In de praktijk zoekt men dergelijke processen te automatiseren, zodat deze sneller verlopen.  
+
+Binnen z/OS-batchapplicaties vormt JCL de externe interface met onder andere COBOL-programma's in de vorm van job steps \autocite{dharmapurikar2013rts,ibmZosJclGuide}. Het testen van zo'n batch gebeurt vaak met onder andere manuele voorbereiding in de Interactive System Productivity Facility (ISPF) \autocite{ibmZosSuperc,ibmZosSupercBatch}. Veel enterprise-alternatieven proberen deze manuele inspanning te automatiseren, maar leggen elk de nadruk op een ander deel van de keten manuele inspanning. IBM Dependency Build (DBB) biedt bijvoorbeeld een impact build lifecycle op basis van git-hashes en \texttt{ImpactAnalysis}-taken om exclusief betrokken programma's opnieuw te compileren, niet op regression test selection (RTS) \autocite{ibm2025dbb,ibm2025dbbLifecycle}.
 
 Suites zoals IBM Test Accelerator for Z en BMC AMI DevX Total Test automatiseren op hun beurt testuitvoering, maar ontbreken onafhankelijke benchmarks over de tijdsbesparing en onderhoudskosten van die producten \autocite{ibmTestAccelerator}.
 
 \subsection{COBOL-afhankelijkheden}
-Een COBOL-batchapplicatie vormt een netwerk van broncode, herbruikbare declaraties, dataopslag en uitvoeringsscripts \autocite{dharmapurikar2013rts}. Volgens \textcite{lehnert2011taxonomy,dharmapurikar2013rts} zijn er vier categorieën die mogelijkheid tot impactanalyse bepalen.
+
+Een COBOL-batchapplicatie vormt een netwerk van broncode, herbruikbare declaraties, dataopslag en uitvoeringsscripts \autocite{dharmapurikar2013rts}. Volgens \textcite{lehnert2011taxonomy,dharmapurikar2013rts} zijn er vier categorieën die de mogelijkheid tot impactanalyse bepalen.
 
 \subsubsection{Copybooks en geneste \texttt{COPY}-structuren}
+
 Copybooks bevatten herbruikbare datastructuren, bestandsbeschrijvingen of procedurecode die tijdens het compileren inline in een COBOL-compilatie-eenheid worden opgenomen via een \texttt{COPY}-statement \autocite{dharmapurikar2013rts,ibmCobolCopy}. Zolang er geen recursie is, zijn geneste \texttt{COPY}-statements mogelijk \autocite{ibmCobolCopy}. Tevens is de \texttt{REPLACING}-statement, die het mogelijk maakt om identifiers, prefixes of \texttt{PICTURE}-statements te herschrijven, relevant \autocite{ibmCobolCopy,ibmCobolCopyReplacing}. Belangrijk voor impactanalyse is dat de \texttt{REPLACING}-causule van het buitenste \texttt{COPY}-statement doorwerkt op alle geneste copybooks binnen dezelfde compilatie-eenheid \autocite{ibmCobolCopyReplacing}. 
 
 \subsubsection{CALL-statements}
-Afhankelijkheden tussen COBOL-programma's ontstaan wanneer een programma een ander (sub)programma aanroept met behulp van een \texttt{CALL}-statement \autocite{dharmapurikar2013rts}. Hierbij zijn dynamische \texttt{CALL}-statements relevant \autocite{ibmCobolDynam,ibmCobolCallInterface}. Deze laten toe een subprogramma waarvan de naam bepaald wordt tijdens runtime aan te roepen \autocite{ibmCobolDynam}. Bovendien kan een subprogramma meerdere ingangspunten bevatten, wat in combinatie met \texttt{CANCEL} invloed heeft op de runtime toestand.
+
+Afhankelijkheden tussen COBOL-programma's ontstaan wanneer een programma een ander (sub)programma aanroept met behulp van een \texttt{CALL}-statement \autocite{dharmapurikar2013rts}. Hierbij zijn dynamische \texttt{CALL}-statements relevant \autocite{ibmCobolDynam,ibmCobolCallInterface}. Deze laten toe een subprogramma waarvan de naam bepaald wordt tijdens runtime aan te roepen \autocite{ibmCobolDynam}. Bovendien kan een subprogramma meerdere ingangspunten bevatten, wat in combinatie met \texttt{CANCEL} invloed heeft op de runtime-toestand.
 
 \subsubsection{DB2-artefacten}
+
 Batchprogramma's kunnen ook DB2 benaderen, waarbij hostvariabelen en tabeldeclaraties gegenereerd worden met de DB2 Declarations Generator (\texttt{DCLGEN}). Deze DCLGEN-members gedragen zich als COBOL-copybooks voor de databaselaag. Tevens kunnen queries afhankelijkheden veroorzaken op tabelniveau \autocite{ibmDb2Cobol}.
 
 \subsubsection{JCL, cataloged procedures en datasets}
-Batchjobs worden georkestreerd met Job Control Language (JCL), dat COBOL-programma's rechtstreeks of met cataloged procedures aanroept en koppelt aan invoer- en uitvoerdatasets met \texttt{DD}-statements \autocite{dharmapurikar2013rts,ibmZosJclGuide}. Naast sequëntiele en gepartitioneerde datasets is één soort dataset op z/OS dat een belangrijke rol speelt in afhankelijkheidsketens. Generation Data Groups (GDG): Chronologisch of functioneel verwante datasetgeneraties waarbij een job een nieuwe generatie aanmaakt en doorverwijst naar een eerdere generatie \autocite{ibmZosDfsms}.
+
+Batchjobs worden georkestreerd met Job Control Language (JCL), dat COBOL-programma's rechtstreeks of met cataloged procedures aanroept en koppelt aan invoer- en uitvoerdatasets met \texttt{DD}-statements \autocite{dharmapurikar2013rts,ibmZosJclGuide}. Naast sequentiële en gepartitioneerde datasets is één soort dataset op z/OS die een belangrijke rol speelt in afhankelijkheidsketens. Generation Data Groups (GDG): Chronologisch of functioneel verwante datasetgeneraties waarbij een job een nieuwe generatie aanmaakt en doorverwijst naar een eerdere generatie \autocite{ibmZosDfsms}.
 
 \subsection{Knelpunten bij het kiezen van regressietests}
+
 \subsubsection{Afweging tussen veiligheid, kosten en precisie}
-\textcite{rothermel1996analyzing} definiëren een RTS-techniek als veilig wanneer deze 100\% inclusief is. Dat wil zeggen dat die door een codewijziging ander gedrag kunnen vertonen, ook effectief worden geselecteerd. Een techniek is precies waneer deze geen overbodige tests selecteert \autocite{rothermel1996analyzing}. In de praktijk vormt dit een spanning. Volgens \textcite{engstrom2010systematic,yoo2012survey,rothermel1996analyzing} is er geen enkele RTS-strategie superieur; het rendement hangt af van onder andere applicatiestructuur. 
+
+\textcite{rothermel1996analyzing} definiëren een RTS-techniek als veilig wanneer deze 100\% inclusief is. Dat wil zeggen dat die door een codewijziging ander gedrag kunnen vertonen, ook effectief worden geselecteerd. Een techniek is precies wanneer deze geen overbodige tests selecteert \autocite{rothermel1996analyzing}. In de praktijk vormt dit een spanning. Volgens \textcite{engstrom2010systematic,yoo2012survey,rothermel1996analyzing} is er geen enkele RTS-strategie superieur; het rendement hangt af van onder andere applicatiestructuur. 
 
 \subsubsection{Granulariteit en fan-out}
-Nog een praktisch knelpunt in mainframe-omgevingen is de hoge koppelingsgraad (fan-out) van gedeelde copybooks en utility-programma's \autocite{dharmapurikar2013rts}. In de casestudie van \textcite{dharmapurikar2013rts} vertoonded wijzigingen aan copybooks een vergelijkbare, gemiddelde impact als wijzigingen aan bronprogramma's. Fijnmaziger analyseren verhoogt de precisie, de precisiewinst vraagt echter om complexere parsers en onderhoud van fijnmazige afhankelijkheidsgrafen \autocite{dharmapurikar2013rts,lehnert2011taxonomy}.
+
+Nog een praktisch knelpunt in mainframe-omgevingen is de hoge koppelingsgraad (fan-out) van gedeelde copybooks en utility-programma's \autocite{dharmapurikar2013rts}. In de casestudie van \textcite{dharmapurikar2013rts} vertoonden wijzigingen aan copybooks een vergelijkbare, gemiddelde impact als wijzigingen aan bronprogramma's. Fijnmaziger analyseren verhoogt de precisie; de precisiewinst vraagt echter om complexere parsers en onderhoud van fijnmazige afhankelijkheidsgrafen \autocite{dharmapurikar2013rts,lehnert2011taxonomy}.
 
 \subsection{Conclusie literatuurstudie}
+
 Hieruit worden vier belangrijke aspecten geconcludeerd:
+
 \begin{itemize}
-\item In de praktijk wordt er vaak een 'retest-all'-benadering toegepast.
-\item Geen enkele RTS-strategie is superieur.
-\item Afhankelijkheden binnen COBOL-batchapplicaties omvat meer dan alleen de effectieve COBOL-programma's.
-\item DB2 queries vormen afhankelijkheden op tabelniveau.
+	
+	\item In de praktijk wordt er vaak een 'retest-all'-benadering toegepast.
+	
+	\item Geen enkele RTS-strategie is superieur.
+	
+	\item Afhankelijkheden binnen COBOL-batchapplicaties omvatten meer dan alleen de effectieve COBOL-programma's.
+	
+	\item DB2-queries vormen afhankelijkheden op tabelniveau.
+	
 \end{itemize}
 
 \section{Methodologie}
+
 \label{sec:methodologie}
-Het doel van de proof-of-concept is het ontwikkelen van een pijplijn dat o.a. een dependency graph bouwt en vervolgens de correcte regressietesten selecteert en uitvoert. Dan, op basis van de implementatie, wordt een vegelijkende analyse uitgevoerd. Om dit te kunnen realiseren moeten de volgende antwoorden beantwoord worden:
+
+Het doel van de proof-of-concept is het ontwikkelen van een pijplijn die o.a. een dependency graph bouwt en vervolgens de correcte regressietesten selecteert en uitvoert. Dan, op basis van de implementatie, wordt een vergelijkende analyse uitgevoerd. Om dit te kunnen realiseren, moeten de volgende antwoorden beantwoord worden:
+
 \begin{itemize}
-\item Hoe kunnen afhankelijkheden tussen COBOL-componenten automatisch geïdentificeerd worden?
-\item Hoe kunnen de geïdentificeerde afhankelijkheden gebruikt worden om automatisch relevante testen te bepalen?
-\item Hoe kan de gekozen testset automatisch uitgevoerd worden en hoe kunnen de testresultaten in de pipeline verwerkt worden?
-\item In welke mate vermindert de ontwikkelde oplossing de manuele testinspanning?
+	
+	\item Hoe kunnen afhankelijkheden tussen COBOL-componenten automatisch geïdentificeerd worden?
+	
+	\item Hoe kunnen de geïdentificeerde afhankelijkheden gebruikt worden om automatisch relevante testen te bepalen?
+	
+	\item Hoe kan de gekozen testset automatisch uitgevoerd worden en hoe kunnen de testresultaten in de pipeline verwerkt worden?
+	
+	\item In welke mate vermindert de ontwikkelde oplossing de manuele testinspanning?
+	
 \end{itemize}
 
 \subsection{Variabelen}
+
 \subsubsection{Afhankelijke variabelen}
+
 \begin{itemize}
-  \item Accuraatheid (aandeel gedetecteerde fouten): $A = \frac{|R_{\text{RTS}} \cap R_{\text{actueel}}|}{|R_{\text{actueel}}|}$.
-  \item False positive rate (onnodig geselecteerde testen): $\alpha = \frac{|S \setminus R_{\text{RTS}}|}{|S|}$.
-  \item Efficiëntie (procentuele tijdsbesparing): $\eta = \left(1 - \frac{T_{\text{RTS}}}{T_{\text{actueel}}}\right) \times 100\%$.
-  \item Grootte van de impactset (componenten die impact ondervinden): $|I|$.
-  \item Aantal geselecteerde testen: $|S|$.
-  \item Retest-all uitvoeringstijd: $T{\text{actueel}}$
-  \item Uitvoeringstijd van de RTS-pijplijn: $T_{\text{RTS}}$.
+	
+	\item Accuraatheid (aandeel gedetecteerde fouten): $A = \frac{|R_{\text{RTS}} \cap R_{\text{actueel}}|}{|R_{\text{actueel}}|}$.
+	
+	\item False positive rate (onnodig geselecteerde testen): $\alpha = \frac{|S \setminus R_{\text{RTS}}|}{|S|}$.
+	
+	\item Efficiëntie (procentuele tijdsbesparing): $\eta = \left(1 - \frac{T_{\text{RTS}}}{T_{\text{actueel}}}\right) \times 100\%$.
+	
+	\item Grootte van de impactset (componenten die impact ondervinden): $|I|$.
+	
+	\item Aantal geselecteerde testen: $|S|$.
+	
+	\item Retest-all uitvoeringstijd: $T{\text{actueel}}$
+	
+	\item Uitvoeringstijd van de RTS-pijplijn: $T_{\text{RTS}}$.
+	
 \end{itemize}
 
 \subsubsection{Onafhankelijke variabelen}
+
 \begin{itemize}
-  \item Type wijziging
-  \item Testselectiestrategie (retest-all / RTS-pijplijn).
-  \item Afhankelijkheidsgraaf (geëxtraheerde componenten en hun relaties).
-  \item Coverage mapping (JSON-koppeling tussen testen en bestanden).
+	
+	\item Type wijziging
+	
+	\item Testselectiestrategie (retest-all / RTS-pijplijn).
+	
+	\item Afhankelijkheidsgraaf (geëxtraheerde componenten en hun relaties).
+	
+	\item Coverage mapping (JSON-koppeling tussen testen en bestanden).
+	
 \end{itemize}
 
 \subsection{Lokale benadering}
-Hoewel platformen zoals IBM Z Xplore toegang bieden tot een mainframeomgeving, is er geen garantie dat nodige permissies ter beschikking blijven. Tevens is toegang verwerven tot een mainframeomgeving uitzonderlijk moeilijk. Om afhankelijkheid van externe infrastructuur en toegangsrechten te vermijden, wordt voor de proof-of-concept geopteert tot een lokale oplossing. Om deze oplossing te kunnen bereiken worden de volgende technologieën gebruikt om de nodige componenten van een mainframeomgeving te benaderen:
+
+Hoewel platformen zoals IBM Z Xplore toegang bieden tot een mainframeomgeving, is er geen garantie dat de nodige permissies ter beschikking blijven. Tevens is toegang verwerven tot een mainframeomgeving uitzonderlijk moeilijk. Om afhankelijkheid van externe infrastructuur en toegangsrechten te vermijden, wordt voor de proof-of-concept geopteerd tot een lokale oplossing. Om deze oplossing te kunnen bereiken, worden de volgende technologieën gebruikt om de nodige componenten van een mainframeomgeving te benaderen:
 
 \begin{itemize}
-\item \textbf{fromjcl}: Python-parser voor de JCL-taal.
-\item \textbf{GnuCOBOL}: Moderne, gratis en open-source COBOL-interpreter.
-\item \textbf{Gitea}: CI/CD benadering om de gehele oplossing lokaal te behouden in plaats van afhankelijk te zijn van Azure DevOps.   
+	
+	\item \textbf{fromjcl}: Python-parser voor de JCL-taal.
+	
+	\item \textbf{GnuCOBOL}: Moderne, gratis en open-source COBOL-interpreter.
+	
+	\item \textbf{Gitea}: CI/CD-benadering om de gehele oplossing lokaal te behouden in plaats van afhankelijk te zijn van Azure DevOps.   
+	
 \end{itemize}
 
 \subsection{Implementatie}
-Voor de proof-of-concept wordt in eerste instantie een Python-script ontwikkelt. Python beschikt namelijk over een aantal handige libraries zoals \texttt{fromjcl} en \texttt{pathlib}. Tevens ondersteunt Azure Pipelines  Python \autocite{mslearn_azure_devops_python}. Dit script integreert op zijn beurt alle nodige stappen voor RTS in één bestand, dat maakt de integratie met een CI/CD-pijplijn veel simpeler.  
+
+Voor de proof-of-concept wordt in eerste instantie een Python-script ontwikkeld. Python beschikt namelijk over een aantal handige libraries zoals \texttt{fromjcl} en \texttt{pathlib}. Tevens ondersteunt Azure Pipelines Python \autocite{mslearn_azure_devops_python}. Dit script integreert op zijn beurt alle nodige stappen voor RTS in één bestand; dat maakt de integratie met een CI/CD-pijplijn veel simpeler.  
 
 \subsubsection{Identificeren van afhankelijkheden}
+
 Voordat er RTS kan gebeuren, moeten eerst alle afhankelijkheden geëxtraheerd worden. Dit kan bereikt worden met een simpel algoritme:
+
 \begin{enumerate}
-\item Type bestand identificeren.
-\item Commentaar op een corresponderende manier verwijderen.
-\item Strings omzetten naar tokens.
-\item Zoeken naar de corresponderende sleutelwoorden.
-\item Per sleutelwoord zoeken naar de juiste referentie.
+	
+	\item Type bestand identificeren.
+	
+	\item Commentaar op een corresponderende manier verwijderen.
+	
+	\item Strings omzetten naar tokens.
+	
+	\item Zoeken naar de corresponderende sleutelwoorden.
+	
+	\item Per sleutelwoord zoeken naar de juiste referentie.
+	
 \end{enumerate}
 
-Het vinden van de juiste referentie kan efficiënt opgelost worden door éénmalig een index te gebruiken:
+Het vinden van de juiste referentie kan efficiënt opgelost worden door eenmalig een index te gebruiken:
+
 \begin{enumerate}
-\item Initialiseer een lege dictionary \texttt{index =\{\}}
-\item Itereer over elk bestand, de bestandsnaam is de sleutel, het pad de waarde als een array. Raadpleeg dan de dictionary:
-  \begin{itemize}
-  \item Indien de sleutel nog niet in de dictionary staat, voeg de combinatie van sleutel en waarde toe.
-  \item Indien de combinatie van de sleutel en het pad in de dictionary staat, sla over.
-  \item Indien de sleutel in de dictionary staat, maar de waarde nog niet, appendeer het pad aan de waarde. 
-  \end{itemize}
+	
+	\item Initialiseer een lege dictionary \texttt{index =\{\}}
+	
+	\item Itereer over elk bestand; de bestandsnaam is de sleutel, het pad de waarde als een array. Raadpleeg dan de dictionary:
+	
+	\begin{itemize}
+		
+		\item Indien de sleutel nog niet in de dictionary staat, voeg de combinatie van sleutel en waarde toe.
+		
+		\item Indien de combinatie van de sleutel en het pad in de dictionary staat, sla over.
+		
+		\item Indien de sleutel in de dictionary staat, maar de waarde nog niet, appendeer het pad aan de waarde. 
+		
+	\end{itemize}
+	
 \end{enumerate}
 
 Afhankelijk van de lengte van de waarde-array zal de referentie al dan niet gevonden worden. Een lengte van nul heeft geen verwijzing, een lengte van één heeft een exacte match en is direct opgelost. Een lengte van meer dan één wijst op meerdere matches. Hiervoor zal verder gefilterd moeten worden op basis van de gevonden token (bv. \texttt{COPY} voor copybooks en \texttt{PGM} voor COBOL-programma's). Indien de referentie ambigu is, zal deze overgeslagen worden en een melding geprint worden. De sleutel wordt genormaliseerd zodanig dat deze hoofdletterongevoelig is en geen extensie bevat. Voor het filteren kan dan de waarde gebruikt worden om de bestandsnaam en extensie te extraheren. 
 
 \subsubsection{Transitieve impact bepalen}
-Aan de hand van de gevonden afhankelijkheden uit de vorige stap wordt een gerichte afhankelijkheidsgraaf gebouwd. Hierbij stellen de knopen bestanden en de randen de gevonden paden voor. De transitieve impact van de gewijzigde bestanden uit een Git-diff wordt berekend met een breadth-first-search (BFS) over de omgekeerde randen. Er wordt gebruik gemaakt van omgekeerde randen zodat een wijziging ook alle bovenliggende ketens raakt. Om oneindige lussen te vermijden wordt een \texttt{visited}-verzameling gebruikt.
+
+Aan de hand van de gevonden afhankelijkheden uit de vorige stap wordt een gerichte afhankelijkheidsgraaf gebouwd. Hierbij stellen de knopen bestanden en de randen de gevonden paden voor. De transitieve impact van de gewijzigde bestanden uit een Git-diff wordt berekend met een breadth-first-search (BFS) over de omgekeerde randen. Er wordt gebruikgemaakt van omgekeerde randen, zodat een wijziging ook alle bovenliggende ketens raakt. Om oneindige lussen te vermijden, wordt een \texttt{visited}-verzameling gebruikt.
 
 \subsubsection{Coverage mapping}
-De laatste stap dat moet gebeuren voor de RTS is coverage mapping. Het dient als brug tussen de impact-analyse en testen. Om reproduceerbaarheid te waarborgen gebruikt dit onderzoek een statische, metadata-gebaseerde oplossing. Specifiek wordt dit een JavaScript object notation (\texttt{JSON})-bestand dat per test deze koppeld aan de gedekte bestanden. Deze coverage map wordt dan gebruikt om in de RTS. 
+
+De laatste stap die moet gebeuren voor de RTS is coverage mapping. Het dient als brug tussen de impactanalyse en testen. Om reproduceerbaarheid te waarborgen, gebruikt dit onderzoek een statische, metadata-gebaseerde oplossing. Specifiek wordt dit een JavaScript object notation (\texttt{JSON})-bestand dat per test gekoppeld wordt aan de gedekte bestanden. Deze coverage map wordt dan gebruikt in de RTS. 
 
 \subsubsection{Regression Test Selection}
-Op basis van de impactset $I$ en de coverage map selecteert het Python-script de relevante regressietesten. Voor elke test $t$ wordt bepaald of de doorsnede tussen zijn gekoppelde artefacten en $I$ niet leeg is; indien er overlap is wordt $t$ opgenomen in de selectieset $S$. Het resultaat is een lijst testen die in een volgende stap in de pijplijn worden uitgevoerd. 
+
+Op basis van de impactset $I$ en de coverage map selecteert het Python-script de relevante regressietesten. Voor elke test $t$ wordt bepaald of de doorsnede tussen zijn gekoppelde artefacten en $I$ niet leeg is; indien er overlap is wordt $t$ opgenomen in de selectieset $S$. Het resultaat is een lijst met testen die in een volgende stap in de pijplijn worden uitgevoerd. 
 
 \subsubsection{Vergelijkend analyseren}
-Om te bepalen tot hoeverre deze automatisatie manuele inspanning vermindert gebruikt dit onderzoek een vergelijkende analyse. Hiervoor wordt een testset van 30 commits gebruikt die al dan niet fouten bevatten. Voor elk scenario wordt een retest-all-benadering uitgevoerd en wordt de duurtijd $T_{actueel}$ en welke testen falen of andere output geven $R_{actueel}$. Vervolgens wordt de pijplijn apart uitgevoerd op de dataset. Hierbij worden de geselecteerde testen $S$, de duurtijd $T_{RTS}$ en welke testen falen of andere output geven $R_{RTS}$ bijgehouden. De verzamelde cijfers worden dan gebruikt om een aantal vergelijkingen uit te voeren:
+
+Om te bepalen tot hoeverre deze automatisatie manuele inspanning vermindert, gebruikt dit onderzoek een vergelijkende analyse. Hiervoor wordt een testset van 30 commits op bestaande data gebruikt die al dan niet fouten bevatten. Voor elk scenario wordt een retest-all-benadering uitgevoerd en worden de duurtijd $T_{actueel}$ en welke testen falen of andere output geven $R_{actueel}$. Vervolgens wordt de pijplijn apart uitgevoerd op de dataset. Hierbij worden de geselecteerde testen $S$, de duurtijd $T_{RTS}$ en welke testen falen of andere output geven $R_{RTS}$ bijgehouden. De verzamelde cijfers worden dan gebruikt om een aantal vergelijkingen uit te voeren:
+
 \begin{itemize}
-\item Accuraatheid $A$: $\frac{|R_{RTS} \cap R_{actueel}|}{|R_{actueel}|}$
-\item False positive rate $\alpha$: $\frac{|S \setminus R_{RTS}|}{|S|}$
-\item Efficiëntie $\eta$: $\left(1 - \frac{T_{RTS}}{T_{actueel}}\right) \times 100\%$
+	
+	\item Accuraatheid $A$: $\frac{|R_{RTS} \cap R_{actueel}|}{|R_{actueel}|}$
+	
+	\item False positive rate $\alpha$: $\frac{|S \setminus R_{RTS}|}{|S|}$
+	
+	\item Efficiëntie $\eta$: $\left(1 - \frac{T_{RTS}}{T_{actueel}}\right) \times 100\%$
+	
 \end{itemize}
 
 Met deze data wordt deze tabel gevormd:
+
 \begin{table*}[htbp]
-\centering
-\caption{Overzicht van de vergelijkende analyse tussen de \textit{retest-all}-baseline en de RTS-pijplijn voor de 30 commits.}
-\label{tab:vergelijkende-analyse}
-\footnotesize
-\renewcommand{\arraystretch}{1.08}
-\setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}X c c c c c c c c c @{}}
-\toprule
-\textbf{\#} & \textbf{Commit / wijziging} & \textbf{$|I|$} & \textbf{$|S|$} & \textbf{$|R_{actueel}|$} & \textbf{$|R_{RTS}|$} & \textbf{$T_{actueel}$ (s)} & \textbf{$T_{RTS}$ (s)} & \textbf{$A$} & \textbf{$\alpha$} & \textbf{$\eta$ (\%)} \\
-\midrule
-1  & Copybook-wijziging & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
-2  & \texttt{CALL}-target aangepast & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
-\vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots \\
-30 & JCL / \texttt{DD}-koppeling & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
-\midrule
-\textbf{Gem.} & \textbf{Gemiddelde (30 commits)} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} \\
-\bottomrule
-\end{tabularx}
-\vspace{0.3em}
-\raggedright
-{\scriptsize \textit{Legende:} $|I|$ = grootte impactset; $|S|$ = aantal geselecteerde testen; $|R_{actueel}|$ en $|R_{RTS}|$ = aantal falende/gewijzigde testen bij resp.\ \textit{retest-all} en RTS; $T_{actueel}$ en $T_{RTS}$ = duurtijd in seconden; $A = \frac{|R_{RTS} \cap R_{actueel}|}{|R_{actueel}|}$; $\alpha = \frac{|S \setminus R_{RTS}|}{|S|}$; $\eta = \left(1 - \frac{T_{RTS}}{T_{actueel}}\right) \times 100\%$.}
+	
+	\centering
+	
+	\caption{Overzicht van de vergelijkende analyse tussen de \textit{retest-all}-baseline en de RTS-pijplijn voor de 30 commits.}
+	
+	\label{tab:vergelijkende-analyse}
+	
+	\footnotesize
+	
+	\renewcommand{\arraystretch}{1.08}
+	
+	\setlength{\tabcolsep}{4pt}
+	
+	\begin{tabularx}{\textwidth}{@{} c >{\raggedright\arraybackslash}X c c c c c c c c c @{}}
+		
+		\toprule
+		
+		\textbf{\#} & \textbf{Commit / wijziging} & \textbf{$|I|$} & \textbf{$|S|$} & \textbf{$|R_{actueel}|$} & \textbf{$|R_{RTS}|$} & \textbf{$T_{actueel}$ (s)} & \textbf{$T_{RTS}$ (s)} & \textbf{$A$} & \textbf{$\alpha$} & \textbf{$\eta$ (\%)} \\
+		
+		\midrule
+		
+		1  & Copybook-wijziging & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+		
+		2  & \texttt{CALL}-target aangepast & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+		
+		\vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots & \vdots \\
+		
+		30 & JCL / \texttt{DD}-koppeling & -- & -- & -- & -- & -- & -- & -- & -- & -- \\
+		
+		\midrule
+		
+		\textbf{Gem.} & \textbf{Gemiddelde (30 commits)} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} & \textbf{--} \\
+		
+		\bottomrule
+		
+	\end{tabularx}
+	
+	\vspace{0.3em}
+	
+	\raggedright
+	
+	{\scriptsize \textit{Legende:} $|I|$ = grootte impactset; $|S|$ = aantal geselecteerde testen; $|R_{actueel}|$ en $|R_{RTS}|$ = aantal falende/gewijzigde testen bij resp.\ \textit{retest-all} en RTS; $T_{actueel}$ en $T_{RTS}$ = duurtijd in seconden; $A = \frac{|R_{RTS} \cap R_{actueel}|}{|R_{actueel}|}$; $\alpha = \frac{|S \setminus R_{RTS}|}{|S|}$; $\eta = \left(1 - \frac{T_{RTS}}{T_{actueel}}\right) \times 100\%$.}
+	
 \end{table*}
 
 \subsection{Technisch stappenplan}
+
 \begin{enumerate}
-  \item \textbf{Repository en lokale omgeving opzetten} 
-  \item \textbf{Statische coverage map opstellen}
-  \item \textbf{Bestandsindex en dependency-extractor bouwen}
-  \item \textbf{Omgekeerde afhankelijkheidsgraaf en BFS implementeren}
-  \item \textbf{RTS-selectie en pijplijnintegratie}
-  \item \textbf{Vergelijkende analyse uitvoeren} 
+	
+	\item \textbf{Repository en lokale omgeving opzetten} 
+	
+	\item \textbf{Statische coverage map opstellen}
+	
+	\item \textbf{Bestandsindex en dependency-extractor bouwen}
+	
+	\item \textbf{Omgekeerde afhankelijkheidsgraaf en BFS implementeren}
+	
+	\item \textbf{RTS-selectie en pijplijnintegratie}
+	
+	\item \textbf{Vergelijkende analyse uitvoeren} 
+	
 \end{enumerate}
 
 \section{Verwacht resultaat, conclusie}
-\label{sec:verwachte_resultaten}
-Het verwacht resultaat van dit onderzoek is dat deze impactgestuurde CI/CD-pipeline met automatische RTS een aanzienlijk verschil maakt in manuele inspanning. Er wordt verwacht dat de pipeline een hoge $A$ waarde heeft, daaruit kan geconcludeerd worden dat er weinig tot geen interventie nodig is. Een hoge $\eta$ waarde kan tevens de manuele inspanning indirect verlagen. Hierbij is $\alpha$ belangrijk. Bij een lage $\alpha$ blijft het ruis in de selectieset $S$ beperkt. Is $\alpha$ hoog, dan bevat de selectie veel onnodige tests en levert de pipeline weinig extra winst op. Bij gevolg blijft manuele inspanning nodig. 
 
+\label{sec:verwachte_resultaten}
+
+Het verwachte resultaat van dit onderzoek is dat deze impactgestuurde CI/CD-pipeline met automatische RTS een aanzienlijk verschil maakt in manuele inspanning. Er wordt verwacht dat de pipeline een hoge $A$-waarde heeft. Daaruit kan geconcludeerd worden dat er weinig tot geen interventie nodig is. Een hoge $\eta$-waarde kan tevens de manuele inspanning indirect verlagen. Hierbij is $\alpha$ belangrijk. Bij een lage $\alpha$ blijft de ruis in de selectieset $S$ beperkt. Is $\alpha$ hoog, dan bevat de selectie veel onnodige tests en levert de pipeline weinig extra winst op. Bij gevolg blijft manuele inspanning nodig. 
